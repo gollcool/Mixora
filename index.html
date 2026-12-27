@@ -7,8 +7,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>MIXORA</title>
 <style>
-:root{--bg:#101010;--panel:#191919;--panel2:#222;--muted:#a7a7a7;--green:#1ed760;--white:#f7f7f7}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:15px system-ui,-apple-system,Segoe UI,sans-serif;padding-bottom:104px}
+:root{--bg:#101010;--panel:#191919;--panel2:#242424;--muted:#aaa;--green:#1ed760;--white:#f7f7f7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--white);font:15px system-ui,-apple-system,Segoe UI,sans-serif;padding-bottom:150px}
 header{padding:22px 18px 12px;display:flex;align-items:center;justify-content:space-between}
 .logo{font-size:25px;font-weight:850;letter-spacing:1.5px}.logo span{color:var(--green)}
 main{padding:0 16px}.hello{font-size:25px;font-weight:800;margin:8px 0 4px}.sub{color:var(--muted);margin-bottom:20px}
@@ -22,12 +23,23 @@ input[type=text]{width:100%;background:#242424;color:white;border:1px solid #383
 input[type=file]{display:none}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .nav{position:fixed;bottom:0;left:0;right:0;background:#181818;border-top:1px solid #292929;display:flex;justify-content:space-around;padding:10px 4px calc(10px + env(safe-area-inset-bottom));z-index:5}
 .nav button{background:transparent;color:#aaa;border-radius:10px;padding:7px 10px;font-size:12px}.nav button.active{color:var(--green)}
-.player{position:fixed;bottom:66px;left:9px;right:9px;background:#282828;border-radius:12px;padding:9px 12px;display:flex;align-items:center;gap:10px;z-index:4}
-.player .meta small{font-size:11px}.player button{padding:8px 11px}
+.mini-player{position:fixed;bottom:66px;left:9px;right:9px;background:#282828;border-radius:12px;padding:9px 12px;display:flex;align-items:center;gap:10px;z-index:4;box-shadow:0 4px 20px #0008}
+.mini-player .cover{width:42px;height:42px}.mini-player .meta small{font-size:11px}.mini-player button{padding:8px 11px}
 .page{display:none}.page.active{display:block}
 .empty{color:var(--muted);text-align:center;padding:25px 12px;background:var(--panel);border-radius:12px}
 .track-actions{display:flex;gap:6px}.track-actions button{padding:7px 10px;font-size:12px}
-.modal{position:fixed;inset:0;background:#000a;display:none;align-items:end;z-index:10}.modal.show{display:flex}.sheet{background:#1b1b1b;border-radius:18px 18px 0 0;width:100%;padding:20px;max-height:80vh;overflow:auto}.sheet h3{margin-top:0}
+.modal{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;z-index:10}.modal.show{display:flex}.sheet{background:#1b1b1b;border-radius:18px 18px 0 0;width:100%;padding:20px;max-height:80vh;overflow:auto}.sheet h3{margin-top:0}
+#playerScreen{position:fixed;inset:0;background:linear-gradient(180deg,#30303a 0%,#17171b 45%,#101010 100%);z-index:20;display:none;flex-direction:column;padding:env(safe-area-inset-top) 22px calc(22px + env(safe-area-inset-bottom));overflow:auto}
+#playerScreen.show{display:flex}
+.player-top{display:flex;align-items:center;justify-content:space-between;padding:12px 0 22px;color:#eee}
+.player-top button{background:transparent;color:white;font-size:24px;padding:6px 12px}
+.big-cover{width:min(78vw,360px);aspect-ratio:1;margin:22px auto 30px;border-radius:12px;background:linear-gradient(135deg,#262633,#44445a 48%,#1d1d24);display:grid;place-items:center;font-size:100px;box-shadow:0 18px 50px #0008}
+.big-cover span{background:linear-gradient(110deg,#ff3cac,#784bff,#00d4ff,#55ed8a,#ffe45e);color:transparent;background-clip:text;font-weight:900}
+.player-info{display:flex;align-items:center;gap:12px;margin-bottom:18px}.player-info .meta b{font-size:21px}.player-info .meta small{font-size:14px}
+.progress-wrap{margin:6px 0 12px}.progress{width:100%;accent-color:var(--green);height:5px;cursor:pointer}.times{display:flex;justify-content:space-between;color:#aaa;font-size:11px;margin-top:3px}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 20px}.controls button{background:transparent;color:#eee;padding:8px;font-size:24px}.controls button.main-play{background:white;color:#111;width:62px;height:62px;border-radius:50%;font-size:25px}
+.controls button.active-mode{color:var(--green)}
+.volume-row{display:flex;align-items:center;gap:12px;color:#aaa;margin-top:auto}.volume-row input{flex:1;accent-color:var(--green)}
 footer{color:#777;font-size:11px;text-align:center;margin:28px 0 10px}
 </style>
 </head>
@@ -36,75 +48,66 @@ footer{color:#777;font-size:11px;text-align:center;margin:28px 0 10px}
 <main>
 <section id="home" class="page active">
 <div class="hello">Твоя музыка.</div><div class="sub">Всё, что ты любишь, в одном месте.</div>
-<div class="tiles">
-<div class="tile"><b>♫ Моя библиотека</b><small id="countHome">0 треков офлайн</small></div>
-<div class="tile"><b>▤ Плейлисты</b><small id="playlistHome">0 плейлистов</small></div>
-</div>
-<div class="section"><h2>Недавно добавлено</h2><span class="hint">НА УСТРОЙСТВЕ</span></div>
-<div id="recent"></div>
+<div class="tiles"><div class="tile"><b>♫ Моя библиотека</b><small id="countHome">0 треков офлайн</small></div><div class="tile"><b>▤ Плейлисты</b><small id="playlistHome">0 плейлистов</small></div></div>
+<div class="section"><h2>Недавно добавлено</h2><span class="hint">НА УСТРОЙСТВЕ</span></div><div id="recent"></div>
 <div class="section"><h2>Начни здесь</h2></div>
 <div class="actions"><button onclick="document.getElementById('audioFiles').click()">＋ Добавить музыку</button><button class="secondary" onclick="showPage('library')">Моя библиотека</button></div>
-<div class="tile"><b>Spotify</b><small>Импорт плейлистов и библиотеки — следующий этап интеграции. Защищённое аудио остаётся в официальном приложении.</small></div>
+<div class="tile"><b>Spotify</b><small>Импорт плейлистов — следующий этап. Защищённое аудио остаётся в официальном приложении.</small></div>
 </section>
-<section id="search" class="page">
-<div class="hello">Поиск</div><div class="sub">Ищи в своей офлайн-библиотеке.</div>
-<input id="searchBox" type="text" placeholder="Название песни или исполнитель..." oninput="renderSearch()">
-<div id="searchResults"></div>
-<div class="tile" style="margin-top:18px"><b>Музыкальные платформы</b><small>Подключение каталогов Spotify, SoundCloud, YouTube, Deezer, Bandcamp и Apple Music добавим через разрешённые интеграции.</small></div>
-</section>
-<section id="library" class="page">
-<div class="hello">Моя библиотека</div><div class="sub">Треки, которые доступны на этом устройстве.</div>
-<div class="actions"><button onclick="document.getElementById('audioFiles').click()">＋ Добавить файлы</button><button class="secondary" onclick="newPlaylist()">＋ Плейлист</button></div>
-<div id="libraryList"></div>
-</section>
-<section id="discover" class="page">
-<div class="hello">Discover</div><div class="sub">Открывай новую музыку.</div>
-<div class="empty">Здесь появятся новые релизы и рекомендации после подключения музыкальных источников.</div>
-<div class="section"><h2>Твои музыкальные вкусы</h2></div>
-<div class="tile"><b>Персональные рекомендации</b><small>На следующем этапе добавим любимые жанры, исполнителей и умную ленту открытий.</small></div>
-</section>
-<section id="playlists" class="page">
-<div class="hello">Плейлисты</div><div class="sub">Собирай музыку под любое настроение.</div>
-<div class="actions"><button onclick="newPlaylist()">＋ Создать плейлист</button></div>
-<div id="playlistList"></div>
-</section>
+<section id="search" class="page"><div class="hello">Поиск</div><div class="sub">Ищи в своей офлайн-библиотеке.</div><input id="searchBox" type="text" placeholder="Название песни или исполнитель..." oninput="renderSearch()"><div id="searchResults"></div><div class="tile" style="margin-top:18px"><b>Музыкальные платформы</b><small>Подключение каталогов добавим через разрешённые интеграции.</small></div></section>
+<section id="library" class="page"><div class="hello">Моя библиотека</div><div class="sub">Треки, доступные на этом устройстве.</div><div class="actions"><button onclick="document.getElementById('audioFiles').click()">＋ Добавить файлы</button><button class="secondary" onclick="newPlaylist()">＋ Плейлист</button></div><div id="libraryList"></div></section>
+<section id="discover" class="page"><div class="hello">Discover</div><div class="sub">Открывай новую музыку.</div><div class="empty">Здесь появятся новые релизы и рекомендации после подключения источников.</div><div class="section"><h2>Твои музыкальные вкусы</h2></div><div class="tile"><b>Персональные рекомендации</b><small>Добавим любимые жанры и исполнителей на следующем этапе.</small></div></section>
+<section id="playlists" class="page"><div class="hello">Плейлисты</div><div class="sub">Собирай музыку под любое настроение.</div><div class="actions"><button onclick="newPlaylist()">＋ Создать плейлист</button></div><div id="playlistList"></div></section>
 <footer>MIXORA MVP • Музыка хранится локально в браузере этого устройства.</footer>
 </main>
-<div class="player">
-<div class="cover">♫</div><div class="meta"><b id="nowTitle">Ничего не играет</b><small id="nowArtist">Выбери трек из библиотеки</small></div>
-<button class="secondary" onclick="togglePlay()" id="playBtn">▶</button>
-</div>
-<nav class="nav">
-<button class="active" data-page="home" onclick="showPage('home',this)">⌂<br>Главная</button>
-<button data-page="search" onclick="showPage('search',this)">⌕<br>Поиск</button>
-<button data-page="library" onclick="showPage('library',this)">▤<br>Библиотека</button>
-<button data-page="discover" onclick="showPage('discover',this)">✧<br>Discover</button>
-<button data-page="playlists" onclick="showPage('playlists',this)">♫<br>Списки</button>
-</nav>
+<div class="mini-player" onclick="openPlayer()"><div class="cover">♫</div><div class="meta"><b id="nowTitle">Ничего не играет</b><small id="nowArtist">Выбери трек из библиотеки</small></div><button class="secondary" onclick="event.stopPropagation();togglePlay()" id="playBtn">▶</button></div>
+<nav class="nav"><button class="active" data-page="home" onclick="showPage('home',this)">⌂<br>Главная</button><button data-page="search" onclick="showPage('search',this)">⌕<br>Поиск</button><button data-page="library" onclick="showPage('library',this)">▤<br>Библиотека</button><button data-page="discover" onclick="showPage('discover',this)">✧<br>Discover</button><button data-page="playlists" onclick="showPage('playlists',this)">♫<br>Списки</button></nav>
 <input id="audioFiles" type="file" accept="audio/*" multiple onchange="addFiles(this.files)">
 <audio id="audio" preload="metadata"></audio>
+<div id="playerScreen">
+  <div class="player-top"><button onclick="closePlayer()">⌄</button><span>СЕЙЧАС ИГРАЕТ</span><button onclick="closePlayer()">⋯</button></div>
+  <div class="big-cover"><span>M</span></div>
+  <div class="player-info"><div class="meta"><b id="fullTitle">Выбери трек</b><small id="fullArtist">Локальная библиотека</small></div><span style="font-size:22px">♡</span></div>
+  <div class="progress-wrap"><input id="seek" class="progress" type="range" min="0" max="1000" value="0" oninput="seekTo(this.value)"><div class="times"><span id="currentTime">0:00</span><span id="duration">0:00</span></div></div>
+  <div class="controls"><button id="shuffleBtn" onclick="toggleShuffle()">⤨</button><button onclick="previousTrack()">⏮</button><button class="main-play" id="bigPlayBtn" onclick="togglePlay()">▶</button><button onclick="nextTrack()">⏭</button><button id="repeatBtn" onclick="toggleRepeat()">↻</button></div>
+  <div class="volume-row"><span>🔈</span><input type="range" min="0" max="1" step="0.01" value="1" oninput="audio.volume=this.value"><span>🔊</span></div>
+</div>
 <div class="modal" id="modal" onclick="if(event.target===this)this.classList.remove('show')"><div class="sheet"><h3 id="modalTitle">Добавить в плейлист</h3><div id="modalBody"></div><button class="secondary" style="margin-top:16px" onclick="closeModal()">Закрыть</button></div></div>
 <script>
-const DB='mixora-db', STORE='tracks'; let db, tracks=[], playlists=[], currentId=null, currentUrl=null;
+const DB='mixora-db',STORE='tracks';let db,tracks=[],playlists=[],currentId=null,currentUrl=null,shuffle=false,repeat=false;
 const audio=document.getElementById('audio');
 function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{let d=r.result;d.createObjectStore(STORE,{keyPath:'id'});d.createObjectStore('playlists',{keyPath:'id'});};r.onsuccess=()=>{db=r.result;resolve()};r.onerror=()=>reject(r.error)})}
 function req(tx){return new Promise((res,rej)=>{tx.onsuccess=()=>res(tx.result);tx.onerror=()=>rej(tx.error)})}
 async function load(){await openDB();tracks=await req(db.transaction(STORE).objectStore(STORE).getAll());playlists=await req(db.transaction('playlists').objectStore('playlists').getAll());renderAll()}
-async function addFiles(files){for(const f of files){if(!f.type.startsWith('audio/'))continue;let rec={id:crypto.randomUUID(),name:f.name.replace(/\.[^.]+$/,''),artist:'Локальный файл',blob:f,added:Date.now()};await req(db.transaction(STORE,'readwrite').objectStore(STORE).put(rec));}tracks=await req(db.transaction(STORE).objectStore(STORE).getAll());renderAll();document.getElementById('audioFiles').value='';}
+async function addFiles(files){for(const f of files){if(!f.type.startsWith('audio/'))continue;let rec={id:crypto.randomUUID(),name:f.name.replace(/\.[^.]+$/,''),artist:'Локальный файл',blob:f,added:Date.now()};await req(db.transaction(STORE,'readwrite').objectStore(STORE).put(rec));}tracks=await req(db.transaction(STORE).objectStore(STORE).getAll());renderAll();document.getElementById('audioFiles').value=''}
 function showPage(id,btn){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');else document.querySelector('[data-page="'+id+'"]')?.classList.add('active');renderAll()}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function trackRow(t){return `<div class="row"><div class="cover">♫</div><div class="meta"><b>${esc(t.name)}</b><small>${esc(t.artist||'Локальный файл')}</small></div><div class="track-actions"><button onclick="playTrack('${t.id}')">▶</button><button class="secondary" onclick="choosePlaylist('${t.id}')">＋</button></div></div>`}
-function renderAll(){document.getElementById('countHome').textContent=tracks.length+' треков офлайн';document.getElementById('playlistHome').textContent=playlists.length+' плейлистов';document.getElementById('recent').innerHTML=tracks.slice().sort((a,b)=>b.added-a.added).slice(0,4).map(trackRow).join('')||'<div class="empty">Пока пусто. Добавь свои аудиофайлы.</div>';document.getElementById('libraryList').innerHTML=tracks.map(trackRow).join('')||'<div class="empty">Добавь аудиофайлы с телефона, чтобы слушать их офлайн.</div>';document.getElementById('playlistList').innerHTML=playlists.map(p=>`<div class="row"><div class="cover">♫</div><div class="meta"><b>${esc(p.name)}</b><small>${p.ids.length} треков</small></div><button onclick="openPlaylist('${p.id}')">Открыть</button></div>`).join('')||'<div class="empty">Создай первый плейлист.</div>';renderSearch()}
+function renderAll(){document.getElementById('countHome').textContent=tracks.length+' треков офлайн';document.getElementById('playlistHome').textContent=playlists.length+' плейлистов';document.getElementById('recent').innerHTML=tracks.slice().sort((a,b)=>b.added-a.added).slice(0,4).map(trackRow).join('')||'<div class="empty">Пока пусто. Добавь свои аудиофайлы.</div>';document.getElementById('libraryList').innerHTML=tracks.map(trackRow).join('')||'<div class="empty">Добавь аудиофайлы с телефона.</div>';document.getElementById('playlistList').innerHTML=playlists.map(p=>`<div class="row"><div class="cover">♫</div><div class="meta"><b>${esc(p.name)}</b><small>${p.ids.length} треков</small></div><button onclick="openPlaylist('${p.id}')">Открыть</button></div>`).join('')||'<div class="empty">Создай первый плейлист.</div>';renderSearch()}
 function renderSearch(){let q=(document.getElementById('searchBox')?.value||'').toLowerCase();let found=tracks.filter(t=>(t.name+' '+(t.artist||'')).toLowerCase().includes(q));document.getElementById('searchResults').innerHTML=found.map(trackRow).join('')||'<div class="empty">Ничего не найдено в локальной библиотеке.</div>'}
-function playTrack(id){let t=tracks.find(x=>x.id===id);if(!t)return;if(currentUrl)URL.revokeObjectURL(currentUrl);currentUrl=URL.createObjectURL(t.blob);audio.src=currentUrl;audio.play();currentId=id;document.getElementById('nowTitle').textContent=t.name;document.getElementById('nowArtist').textContent=t.artist||'Локальный файл';document.getElementById('playBtn').textContent='Ⅱ'}
-function togglePlay(){if(!audio.src){alert('Сначала выбери трек из библиотеки.');return}if(audio.paused){audio.play();document.getElementById('playBtn').textContent='Ⅱ'}else{audio.pause();document.getElementById('playBtn').textContent='▶'}}
+function playTrack(id){let i=tracks.findIndex(x=>x.id===id);if(i<0)return;currentId=id;if(currentUrl)URL.revokeObjectURL(currentUrl);currentUrl=URL.createObjectURL(tracks[i].blob);audio.src=currentUrl;audio.play().catch(()=>{});updatePlayer();document.getElementById('bigPlayBtn').textContent='Ⅱ';document.getElementById('playBtn').textContent='Ⅱ'}
+function currentTrack(){return tracks.find(t=>t.id===currentId)}
+function updatePlayer(){let t=currentTrack();if(!t)return;document.getElementById('nowTitle').textContent=t.name;document.getElementById('nowArtist').textContent=t.artist||'Локальный файл';document.getElementById('fullTitle').textContent=t.name;document.getElementById('fullArtist').textContent=t.artist||'Локальный файл'}
+function togglePlay(){if(!audio.src){alert('Сначала выбери трек из библиотеки.');return}if(audio.paused){audio.play().catch(()=>{});document.getElementById('playBtn').textContent='Ⅱ';document.getElementById('bigPlayBtn').textContent='Ⅱ'}else{audio.pause();document.getElementById('playBtn').textContent='▶';document.getElementById('bigPlayBtn').textContent='▶'}}
+function openPlayer(){document.getElementById('playerScreen').classList.add('show')}
+function closePlayer(){document.getElementById('playerScreen').classList.remove('show')}
+function fmt(s){if(!Number.isFinite(s))return'0:00';return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
+audio.addEventListener('timeupdate',()=>{let p=audio.duration?audio.currentTime/audio.duration:0;document.getElementById('seek').value=Math.round(p*1000);document.getElementById('currentTime').textContent=fmt(audio.currentTime);document.getElementById('duration').textContent=fmt(audio.duration)})
+audio.addEventListener('play',()=>{document.getElementById('playBtn').textContent='Ⅱ';document.getElementById('bigPlayBtn').textContent='Ⅱ'})
+audio.addEventListener('pause',()=>{document.getElementById('playBtn').textContent='▶';document.getElementById('bigPlayBtn').textContent='▶'})
+function seekTo(v){if(audio.duration)audio.currentTime=(Number(v)/1000)*audio.duration}
+function nextTrack(){if(!tracks.length)return;let i=tracks.findIndex(t=>t.id===currentId);i=shuffle?Math.floor(Math.random()*tracks.length):(i+1)%tracks.length;playTrack(tracks[i].id)}
+function previousTrack(){if(!tracks.length)return;if(audio.currentTime>3){audio.currentTime=0;return}let i=tracks.findIndex(t=>t.id===currentId);i=(i-1+tracks.length)%tracks.length;playTrack(tracks[i].id)}
+function toggleShuffle(){shuffle=!shuffle;document.getElementById('shuffleBtn').classList.toggle('active-mode',shuffle)}
+function toggleRepeat(){repeat=!repeat;document.getElementById('repeatBtn').classList.toggle('active-mode',repeat)}
+audio.onended=()=>{if(repeat){audio.currentTime=0;audio.play()}else nextTrack()}
 function newPlaylist(){let name=prompt('Название плейлиста:');if(!name?.trim())return;let p={id:crypto.randomUUID(),name:name.trim(),ids:[]};playlists.push(p);db.transaction('playlists','readwrite').objectStore('playlists').put(p);renderAll()}
 function choosePlaylist(trackId){if(!playlists.length){alert('Сначала создай плейлист.');return}document.getElementById('modalTitle').textContent='Добавить в плейлист';document.getElementById('modalBody').innerHTML=playlists.map(p=>`<div class="row"><div class="meta"><b>${esc(p.name)}</b></div><button onclick="addToPlaylist('${p.id}','${trackId}')">Добавить</button></div>`).join('');document.getElementById('modal').classList.add('show')}
 function addToPlaylist(pid,tid){let p=playlists.find(x=>x.id===pid);if(p&&!p.ids.includes(tid)){p.ids.push(tid);db.transaction('playlists','readwrite').objectStore('playlists').put(p)}closeModal();renderAll()}
 function openPlaylist(pid){let p=playlists.find(x=>x.id===pid);if(!p)return;let items=p.ids.map(id=>tracks.find(t=>t.id===id)).filter(Boolean);document.getElementById('modalTitle').textContent=p.name;document.getElementById('modalBody').innerHTML=items.map(trackRow).join('')||'<div class="empty">В этом плейлисте пока нет треков.</div>';document.getElementById('modal').classList.add('show')}
 function closeModal(){document.getElementById('modal').classList.remove('show')}
-audio.onended=()=>{document.getElementById('playBtn').textContent='▶'};
 load().catch(e=>alert('Не удалось открыть локальную библиотеку: '+e));
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
-</body></html>
+</body>
+</html>
