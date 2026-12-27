@@ -149,5 +149,6 @@ async function exportBackup(){let data={playlists:playlists.map(p=>({name:p.name
 load().catch(e=>alert('Не удалось открыть библиотеку. Проверь, что сайт открыт через HTTPS: '+e.message));
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
+<script src="./spotify.js"></script>
 </body>
 </html>
