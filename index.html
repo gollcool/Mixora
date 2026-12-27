@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101010">
+<link rel="manifest" href="manifest.webmanifest">
+<title>MIXORA</title>
+<style>
+:root{--bg:#101010;--panel:#191919;--panel2:#222;--muted:#a7a7a7;--green:#1ed760;--white:#f7f7f7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:15px system-ui,-apple-system,Segoe UI,sans-serif;padding-bottom:104px}
+header{padding:22px 18px 12px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:25px;font-weight:850;letter-spacing:1.5px}.logo span{color:var(--green)}
+main{padding:0 16px}.hello{font-size:25px;font-weight:800;margin:8px 0 4px}.sub{color:var(--muted);margin-bottom:20px}
+.section{display:flex;justify-content:space-between;align-items:center;margin:23px 0 12px}.section h2{font-size:18px;margin:0}.hint{font-size:12px;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{background:var(--panel);border-radius:12px;padding:14px;min-height:92px;display:flex;flex-direction:column;justify-content:space-between}.tile b{font-size:15px}.tile small{color:var(--muted)}
+button,.btn{border:0;border-radius:30px;padding:11px 16px;background:var(--green);color:#07140b;font-weight:750;font-size:14px;cursor:pointer}
+button.secondary{background:#303030;color:white}.row{display:flex;align-items:center;gap:12px;background:var(--panel);padding:10px;border-radius:10px;margin:8px 0}
+.cover{width:48px;height:48px;border-radius:7px;background:linear-gradient(135deg,#333,#555);display:grid;place-items:center;font-size:21px;flex-shrink:0}
+.meta{min-width:0;flex:1}.meta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.meta small{color:var(--muted)}
+input[type=text]{width:100%;background:#242424;color:white;border:1px solid #383838;border-radius:25px;padding:14px 16px;font-size:15px;outline:none}
+input[type=file]{display:none}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#181818;border-top:1px solid #292929;display:flex;justify-content:space-around;padding:10px 4px calc(10px + env(safe-area-inset-bottom));z-index:5}
+.nav button{background:transparent;color:#aaa;border-radius:10px;padding:7px 10px;font-size:12px}.nav button.active{color:var(--green)}
+.player{position:fixed;bottom:66px;left:9px;right:9px;background:#282828;border-radius:12px;padding:9px 12px;display:flex;align-items:center;gap:10px;z-index:4}
+.player .meta small{font-size:11px}.player button{padding:8px 11px}
+.page{display:none}.page.active{display:block}
+.empty{color:var(--muted);text-align:center;padding:25px 12px;background:var(--panel);border-radius:12px}
+.track-actions{display:flex;gap:6px}.track-actions button{padding:7px 10px;font-size:12px}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:end;z-index:10}.modal.show{display:flex}.sheet{background:#1b1b1b;border-radius:18px 18px 0 0;width:100%;padding:20px;max-height:80vh;overflow:auto}.sheet h3{margin-top:0}
+footer{color:#777;font-size:11px;text-align:center;margin:28px 0 10px}
+</style>
+</head>
+<body>
+<header><div class="logo">MIX<span>ORA</span></div><div style="color:#aaa;font-size:12px">PERSONAL MUSIC</div></header>
+<main>
+<section id="home" class="page active">
+<div class="hello">Твоя музыка.</div><div class="sub">Всё, что ты любишь, в одном месте.</div>
+<div class="tiles">
+<div class="tile"><b>♫ Моя библиотека</b><small id="countHome">0 треков офлайн</small></div>
+<div class="tile"><b>▤ Плейлисты</b><small id="playlistHome">0 плейлистов</small></div>
+</div>
+<div class="section"><h2>Недавно добавлено</h2><span class="hint">НА УСТРОЙСТВЕ</span></div>
+<div id="recent"></div>
+<div class="section"><h2>Начни здесь</h2></div>
+<div class="actions"><button onclick="document.getElementById('audioFiles').click()">＋ Добавить музыку</button><button class="secondary" onclick="showPage('library')">Моя библиотека</button></div>
+<div class="tile"><b>Spotify</b><small>Импорт плейлистов и библиотеки — следующий этап интеграции. Защищённое аудио остаётся в официальном приложении.</small></div>
+</section>
+<section id="search" class="page">
+<div class="hello">Поиск</div><div class="sub">Ищи в своей офлайн-библиотеке.</div>
+<input id="searchBox" type="text" placeholder="Название песни или исполнитель..." oninput="renderSearch()">
+<div id="searchResults"></div>
+<div class="tile" style="margin-top:18px"><b>Музыкальные платформы</b><small>Подключение каталогов Spotify, SoundCloud, YouTube, Deezer, Bandcamp и Apple Music добавим через разрешённые интеграции.</small></div>
+</section>
+<section id="library" class="page">
+<div class="hello">Моя библиотека</div><div class="sub">Треки, которые доступны на этом устройстве.</div>
+<div class="actions"><button onclick="document.getElementById('audioFiles').click()">＋ Добавить файлы</button><button class="secondary" onclick="newPlaylist()">＋ Плейлист</button></div>
+<div id="libraryList"></div>
+</section>
+<section id="discover" class="page">
+<div class="hello">Discover</div><div class="sub">Открывай новую музыку.</div>
+<div class="empty">Здесь появятся новые релизы и рекомендации после подключения музыкальных источников.</div>
+<div class="section"><h2>Твои музыкальные вкусы</h2></div>
+<div class="tile"><b>Персональные рекомендации</b><small>На следующем этапе добавим любимые жанры, исполнителей и умную ленту открытий.</small></div>
+</section>
+<section id="playlists" class="page">
+<div class="hello">Плейлисты</div><div class="sub">Собирай музыку под любое настроение.</div>
+<div class="actions"><button onclick="newPlaylist()">＋ Создать плейлист</button></div>
+<div id="playlistList"></div>
+</section>
+<footer>MIXORA MVP • Музыка хранится локально в браузере этого устройства.</footer>
+</main>
+<div class="player">
+<div class="cover">♫</div><div class="meta"><b id="nowTitle">Ничего не играет</b><small id="nowArtist">Выбери трек из библиотеки</small></div>
+<button class="secondary" onclick="togglePlay()" id="playBtn">▶</button>
+</div>
+<nav class="nav">
+<button class="active" data-page="home" onclick="showPage('home',this)">⌂<br>Главная</button>
+<button data-page="search" onclick="showPage('search',this)">⌕<br>Поиск</button>
+<button data-page="library" onclick="showPage('library',this)">▤<br>Библиотека</button>
+<button data-page="discover" onclick="showPage('discover',this)">✧<br>Discover</button>
+<button data-page="playlists" onclick="showPage('playlists',this)">♫<br>Списки</button>
+</nav>
+<input id="audioFiles" type="file" accept="audio/*" multiple onchange="addFiles(this.files)">
+<audio id="audio" preload="metadata"></audio>
+<div class="modal" id="modal" onclick="if(event.target===this)this.classList.remove('show')"><div class="sheet"><h3 id="modalTitle">Добавить в плейлист</h3><div id="modalBody"></div><button class="secondary" style="margin-top:16px" onclick="closeModal()">Закрыть</button></div></div>
+<script>
+const DB='mixora-db', STORE='tracks'; let db, tracks=[], playlists=[], currentId=null, currentUrl=null;
+const audio=document.getElementById('audio');
+function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{let d=r.result;d.createObjectStore(STORE,{keyPath:'id'});d.createObjectStore('playlists',{keyPath:'id'});};r.onsuccess=()=>{db=r.result;resolve()};r.onerror=()=>reject(r.error)})}
+function req(tx){return new Promise((res,rej)=>{tx.onsuccess=()=>res(tx.result);tx.onerror=()=>rej(tx.error)})}
+async function load(){await openDB();tracks=await req(db.transaction(STORE).objectStore(STORE).getAll());playlists=await req(db.transaction('playlists').objectStore('playlists').getAll());renderAll()}
+async function addFiles(files){for(const f of files){if(!f.type.startsWith('audio/'))continue;let rec={id:crypto.randomUUID(),name:f.name.replace(/\.[^.]+$/,''),artist:'Локальный файл',blob:f,added:Date.now()};await req(db.transaction(STORE,'readwrite').objectStore(STORE).put(rec));}tracks=await req(db.transaction(STORE).objectStore(STORE).getAll());renderAll();document.getElementById('audioFiles').value='';}
+function showPage(id,btn){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');else document.querySelector('[data-page="'+id+'"]')?.classList.add('active');renderAll()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function trackRow(t){return `<div class="row"><div class="cover">♫</div><div class="meta"><b>${esc(t.name)}</b><small>${esc(t.artist||'Локальный файл')}</small></div><div class="track-actions"><button onclick="playTrack('${t.id}')">▶</button><button class="secondary" onclick="choosePlaylist('${t.id}')">＋</button></div></div>`}
+function renderAll(){document.getElementById('countHome').textContent=tracks.length+' треков офлайн';document.getElementById('playlistHome').textContent=playlists.length+' плейлистов';document.getElementById('recent').innerHTML=tracks.slice().sort((a,b)=>b.added-a.added).slice(0,4).map(trackRow).join('')||'<div class="empty">Пока пусто. Добавь свои аудиофайлы.</div>';document.getElementById('libraryList').innerHTML=tracks.map(trackRow).join('')||'<div class="empty">Добавь аудиофайлы с телефона, чтобы слушать их офлайн.</div>';document.getElementById('playlistList').innerHTML=playlists.map(p=>`<div class="row"><div class="cover">♫</div><div class="meta"><b>${esc(p.name)}</b><small>${p.ids.length} треков</small></div><button onclick="openPlaylist('${p.id}')">Открыть</button></div>`).join('')||'<div class="empty">Создай первый плейлист.</div>';renderSearch()}
+function renderSearch(){let q=(document.getElementById('searchBox')?.value||'').toLowerCase();let found=tracks.filter(t=>(t.name+' '+(t.artist||'')).toLowerCase().includes(q));document.getElementById('searchResults').innerHTML=found.map(trackRow).join('')||'<div class="empty">Ничего не найдено в локальной библиотеке.</div>'}
+function playTrack(id){let t=tracks.find(x=>x.id===id);if(!t)return;if(currentUrl)URL.revokeObjectURL(currentUrl);currentUrl=URL.createObjectURL(t.blob);audio.src=currentUrl;audio.play();currentId=id;document.getElementById('nowTitle').textContent=t.name;document.getElementById('nowArtist').textContent=t.artist||'Локальный файл';document.getElementById('playBtn').textContent='Ⅱ'}
+function togglePlay(){if(!audio.src){alert('Сначала выбери трек из библиотеки.');return}if(audio.paused){audio.play();document.getElementById('playBtn').textContent='Ⅱ'}else{audio.pause();document.getElementById('playBtn').textContent='▶'}}
+function newPlaylist(){let name=prompt('Название плейлиста:');if(!name?.trim())return;let p={id:crypto.randomUUID(),name:name.trim(),ids:[]};playlists.push(p);db.transaction('playlists','readwrite').objectStore('playlists').put(p);renderAll()}
+function choosePlaylist(trackId){if(!playlists.length){alert('Сначала создай плейлист.');return}document.getElementById('modalTitle').textContent='Добавить в плейлист';document.getElementById('modalBody').innerHTML=playlists.map(p=>`<div class="row"><div class="meta"><b>${esc(p.name)}</b></div><button onclick="addToPlaylist('${p.id}','${trackId}')">Добавить</button></div>`).join('');document.getElementById('modal').classList.add('show')}
+function addToPlaylist(pid,tid){let p=playlists.find(x=>x.id===pid);if(p&&!p.ids.includes(tid)){p.ids.push(tid);db.transaction('playlists','readwrite').objectStore('playlists').put(p)}closeModal();renderAll()}
+function openPlaylist(pid){let p=playlists.find(x=>x.id===pid);if(!p)return;let items=p.ids.map(id=>tracks.find(t=>t.id===id)).filter(Boolean);document.getElementById('modalTitle').textContent=p.name;document.getElementById('modalBody').innerHTML=items.map(trackRow).join('')||'<div class="empty">В этом плейлисте пока нет треков.</div>';document.getElementById('modal').classList.add('show')}
+function closeModal(){document.getElementById('modal').classList.remove('show')}
+audio.onended=()=>{document.getElementById('playBtn').textContent='▶'};
+load().catch(e=>alert('Не удалось открыть локальную библиотеку: '+e));
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
