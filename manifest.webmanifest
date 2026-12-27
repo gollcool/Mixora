@@ -1,10 +1,25 @@
+
 {
   "name": "MIXORA Personal Music",
   "short_name": "MIXORA",
-  "start_url": "./index.html",
+  "start_url": "/Mixora/",
+  "scope": "/Mixora/",
   "display": "standalone",
   "background_color": "#101010",
   "theme_color": "#101010",
   "description": "Личная музыкальная библиотека и офлайн-плеер",
-  "icons": []
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
