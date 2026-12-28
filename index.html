@@ -836,6 +836,7 @@ window.addEventListener("error", function(e) {
   if (s) s.textContent = "Ошибка JS: " + e.message + " | строка: " + e.lineno;
 });
 </script>
+<script src="./music-sources.js"></script>
 <script src="./spotify.js"
   onload="document.getElementById('spotifyStatus').textContent = window.MIXORA_SPOTIFY ? 'Модуль загружен успешно' : 'Файл загружен, но модуль не создан';"
   onerror="document.getElementById('spotifyStatus').textContent = 'Не удалось загрузить spotify.js';">
