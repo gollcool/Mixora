@@ -92,7 +92,7 @@ input[type=file]{display:none}
  display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 .track-info small{color:var(--muted);margin-top:5px}
-.track-actions{display:flex;gap:5px;align-items:center}
+.track-actions{display:flex;gap:3px;align-items:center}
 .icon-btn{
  background:none;border:0;color:var(--muted);
  font-size:19px;padding:8px;
@@ -120,6 +120,26 @@ input[type=file]{display:none}
 .empty{
  padding:35px 15px;text-align:center;color:var(--muted);
  background:var(--panel);border-radius:15px;
+}
+.search-result{
+ background:var(--panel);
+ border:1px solid var(--border);
+ border-radius:13px;
+ margin:9px 0;
+}
+.search-result .track{padding:10px}
+.search-result .track-info{min-width:0}
+.search-actions{
+ display:flex;gap:2px;align-items:center;
+}
+.source-label{
+ display:inline-block;
+ font-size:10px;
+ color:#d4baff;
+ background:#38264c;
+ border-radius:20px;
+ padding:4px 8px;
+ margin-top:5px;
 }
 #mini{
  position:fixed;bottom:66px;left:8px;right:8px;
@@ -156,7 +176,7 @@ input[type=file]{display:none}
  border-radius:50%;font-size:28px;
 }
 hr{border:0;border-top:1px solid var(--border);margin:15px 0}
-#status{font-size:12px;color:var(--muted);margin-top:10px}
+#status{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5}
 @media(min-width:650px){
  .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
@@ -186,11 +206,16 @@ hr{border:0;border-top:1px solid var(--border);margin:15px 0}
 </section>
 
 <section class="page" id="search">
- <h1>Поиск</h1>
- <input id="searchInput" type="search" placeholder="Название песни или исполнитель...">
+ <h1>Поиск музыки</h1>
+ <input id="searchInput" type="search"
+  placeholder="Название песни или исполнитель..."
+  onkeydown="if(event.key==='Enter')searchMusic()">
  <div class="row">
-  <button class="btn" onclick="searchMusic()">Найти в Spotify</button>
+  <button class="btn" onclick="searchMusic()">Найти музыку</button>
   <button class="btn secondary" onclick="searchLocal()">Моя библиотека</button>
+ </div>
+ <div class="small" style="margin-top:12px">
+  Источники: Spotify · Jamendo · Internet Archive
  </div>
  <div id="searchResults"></div>
  <div id="status"></div>
@@ -203,7 +228,8 @@ hr{border:0;border-top:1px solid var(--border);margin:15px 0}
   <button class="btn secondary" onclick="sortTracks()">Сортировка</button>
  </div>
  <input type="file" id="audioFiles" accept="audio/*" multiple>
- <input id="libraryFilter" type="search" placeholder="Найти в библиотеке..." oninput="renderLibrary()">
+ <input id="libraryFilter" type="search"
+  placeholder="Найти в библиотеке..." oninput="renderLibrary()">
  <div id="libraryList"></div>
 </section>
 
@@ -211,12 +237,18 @@ hr{border:0;border-top:1px solid var(--border);margin:15px 0}
  <h1>Открытия</h1>
  <div class="panel">
   <h2>Spotify</h2>
-  <p class="muted">Ищи композиции и добавляй их в свою библиотеку.</p>
+  <p class="muted">Поиск и воспроизведение через официальный Spotify SDK.</p>
   <button class="btn" onclick="showPage('search')">Искать музыку</button>
  </div>
  <div class="panel">
-  <h2>Jamendo и Internet Archive</h2>
-  <p class="muted">В этой версии доступны локальная библиотека и Spotify. Для других источников нужны отдельные разрешённые аудиопотоки.</p>
+  <h2>Jamendo</h2>
+  <p class="muted">Музыка независимых исполнителей. Доступные композиции можно воспроизводить, а загрузка показывается только при разрешении автора.</p>
+  <button class="btn secondary" onclick="searchFromSource('jamendo')">Искать в Jamendo</button>
+ </div>
+ <div class="panel">
+  <h2>Internet Archive</h2>
+  <p class="muted">Поиск аудиозаписей в открытом архиве. Доступность воспроизведения зависит от файлов и ограничений конкретной записи.</p>
+  <button class="btn secondary" onclick="searchFromSource('archive')">Искать в Archive</button>
  </div>
 </section>
 
@@ -233,18 +265,28 @@ hr{border:0;border-top:1px solid var(--border);margin:15px 0}
  <h1>Настройки</h1>
  <div class="panel">
   <h2>Spotify</h2>
-  <p class="muted">Подключи свой аккаунт Spotify для импорта библиотеки.</p>
-  <button class="btn green" onclick="spotifyConnect()">Подключить Spotify</button>
+  <p class="muted">Подключи свой аккаунт Spotify для импорта библиотеки и воспроизведения через SDK.</p>
+  <button class="btn green" onclick="spotifyConnect()">Подключить аккаунт</button>
+  <hr>
+  <button class="btn secondary" onclick="connectSpotifyPlayer()">Подключить Spotify-плеер</button>
   <hr>
   <button class="btn secondary" onclick="importLiked()">Импортировать любимые треки</button>
   <button class="btn secondary" onclick="importSpotifyPlaylists()">Импортировать плейлисты</button>
   <div id="spotifyStatus" class="small"></div>
  </div>
+
+ <div class="panel">
+  <h2>Музыкальные источники</h2>
+  <p class="muted">Jamendo и Internet Archive подключаются через отдельный модуль.</p>
+  <div id="sourcesStatus" class="small">Проверка модулей...</div>
+ </div>
+
  <div class="panel">
   <h2>Хранилище</h2>
   <p class="muted">Музыка хранится в локальной базе приложения.</p>
   <div id="storageInfo"></div>
  </div>
+
  <div class="panel">
   <h2>О приложении</h2>
   <p>MIXORA Personal Music</p>
@@ -260,7 +302,7 @@ hr{border:0;border-top:1px solid var(--border);margin:15px 0}
   <strong id="miniTitle">Нет воспроизведения</strong>
   <small id="miniArtist">Выбери композицию</small>
  </div>
- <button class="icon-btn" onclick="togglePlayback()">▶</button>
+ <button class="icon-btn" id="miniPlay" onclick="togglePlayback()">▶</button>
  <button class="icon-btn" onclick="nextTrack()">⏭</button>
 </div>
 
@@ -282,15 +324,21 @@ hr{border:0;border-top:1px solid var(--border);margin:15px 0}
  <img id="playerCover" alt="">
  <div id="playerTitle">Выбери песню</div>
  <div id="playerArtist">MIXORA</div>
+
  <div style="margin-top:30px">
   <input type="range" id="progress" min="0" max="1000" value="0" oninput="seekTrack(this.value)">
-  <div class="time"><span id="currentTime">0:00</span><span id="duration">0:00</span></div>
+  <div class="time">
+   <span id="currentTime">0:00</span>
+   <span id="duration">0:00</span>
+  </div>
  </div>
+
  <div class="player-controls">
   <button onclick="previousTrack()">⏮</button>
   <button class="mainplay" id="bigPlay" onclick="togglePlayback()">▶</button>
   <button onclick="nextTrack()">⏭</button>
  </div>
+
  <div class="row" style="justify-content:center">
   <button class="btn secondary" onclick="toggleShuffle()">🔀 Перемешать</button>
   <button class="btn secondary" onclick="toggleRepeat()">🔁 Повтор</button>
@@ -303,543 +351,1162 @@ hr{border:0;border-top:1px solid var(--border);margin:15px 0}
 <script>
 "use strict";
 
-const DB_NAME="mixora-db";
-const DB_VERSION=1;
+const DB_NAME = "mixora-db";
+const DB_VERSION = 1;
 
 let db;
-let tracks=[];
-let playlists=[];
-let queue=[];
-let currentIndex=-1;
-let currentTrack=null;
-let shuffle=false;
-let repeat=false;
-let sortMode=0;
-let currentPlaylist=null;
+let tracks = [];
+let playlists = [];
+let queue = [];
+let currentIndex = -1;
+let currentTrack = null;
+let shuffle = false;
+let repeat = false;
+let sortMode = 0;
+let currentPlaylist = null;
+let activeObjectUrl = null;
+let spotifyPlaying = false;
+let MIXORA_SEARCH_RESULTS = [];
 
-const audio=document.getElementById("audio");
+const audio = document.getElementById("audio");
 
-function openDB(){
- return new Promise((resolve,reject)=>{
-  const request=indexedDB.open(DB_NAME,DB_VERSION);
-  request.onupgradeneeded=()=>{
-   const d=request.result;
-   if(!d.objectStoreNames.contains("tracks"))
-    d.createObjectStore("tracks",{keyPath:"id"});
-   if(!d.objectStoreNames.contains("playlists"))
-    d.createObjectStore("playlists",{keyPath:"id"});
+/* DATABASE */
+
+function openDB() {
+ return new Promise((resolve, reject) => {
+  const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+  request.onupgradeneeded = () => {
+   const d = request.result;
+
+   if (!d.objectStoreNames.contains("tracks")) {
+    d.createObjectStore("tracks", { keyPath: "id" });
+   }
+
+   if (!d.objectStoreNames.contains("playlists")) {
+    d.createObjectStore("playlists", { keyPath: "id" });
+   }
   };
-  request.onsuccess=()=>resolve(request.result);
-  request.onerror=()=>reject(request.error);
+
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error);
  });
 }
 
-function getAll(store){
- return new Promise((resolve,reject)=>{
-  const tx=db.transaction(store,"readonly");
-  const req=tx.objectStore(store).getAll();
-  req.onsuccess=()=>resolve(req.result||[]);
-  req.onerror=()=>reject(req.error);
+function getAll(store) {
+ return new Promise((resolve, reject) => {
+  const tx = db.transaction(store, "readonly");
+  const req = tx.objectStore(store).getAll();
+
+  req.onsuccess = () => resolve(req.result || []);
+  req.onerror = () => reject(req.error);
  });
 }
 
-function saveRecord(store,item){
- return new Promise((resolve,reject)=>{
-  const tx=db.transaction(store,"readwrite");
+function saveRecord(store, item) {
+ return new Promise((resolve, reject) => {
+  const tx = db.transaction(store, "readwrite");
+
   tx.objectStore(store).put(item);
-  tx.oncomplete=resolve;
-  tx.onerror=()=>reject(tx.error);
+
+  tx.oncomplete = () => resolve();
+  tx.onerror = () => reject(tx.error);
+  tx.onabort = () => reject(tx.error || new Error("Транзакция отменена"));
  });
 }
 
-function deleteRecord(store,id){
- return new Promise((resolve,reject)=>{
-  const tx=db.transaction(store,"readwrite");
+function deleteRecord(store, id) {
+ return new Promise((resolve, reject) => {
+  const tx = db.transaction(store, "readwrite");
+
   tx.objectStore(store).delete(id);
-  tx.oncomplete=resolve;
-  tx.onerror=()=>reject(tx.error);
+
+  tx.oncomplete = () => resolve();
+  tx.onerror = () => reject(tx.error);
  });
 }
 
-async function load(){
- tracks=await getAll("tracks");
- playlists=await getAll("playlists");
+async function load() {
+ tracks = await getAll("tracks");
+ playlists = await getAll("playlists");
  renderAll();
 }
 
-function showPage(page){
- document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
- document.getElementById(page).classList.add("active");
- document.querySelectorAll(".nav button").forEach(b=>{
-  b.classList.toggle("active",b.dataset.page===page);
+/* NAVIGATION */
+
+function showPage(page) {
+ document.querySelectorAll(".page").forEach(p => {
+  p.classList.remove("active");
  });
- if(page==="library")renderLibrary();
- if(page==="playlists")renderPlaylists();
- if(page==="settings")renderStorage();
+
+ document.getElementById(page).classList.add("active");
+
+ document.querySelectorAll(".nav button").forEach(b => {
+  b.classList.toggle("active", b.dataset.page === page);
+ });
+
+ if (page === "library") renderLibrary();
+ if (page === "playlists") renderPlaylists();
+ if (page === "settings") {
+  renderStorage();
+  checkSources();
+ }
 }
 
-function escapeHTML(value){
- return String(value??"").replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+/* HELPERS */
+
+function escapeHTML(value) {
+ return String(value ?? "").replace(/[&<>"']/g, c => ({
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;"
  }[c]));
 }
 
-function coverHTML(track,large=false){
- const src=track.artwork||track.cover||"";
- return src
-  ? `<img class="cover ${large?"large":""}" src="${escapeHTML(src)}" alt="" loading="lazy">`
-  : `<div class="cover ${large?"large":""}">♫</div>`;
+function safeText(value, fallback = "") {
+ const result = String(value ?? "").trim();
+ return result || fallback;
 }
 
-function trackRow(t){
- const index=tracks.findIndex(x=>x.id===t.id);
- const playable=!!(t.blob||t.streamUrl||t.spotifyUri);
+function coverHTML(track, large = false) {
+ const src = track.artwork || track.cover || "";
+
+ return src
+  ? `<img class="cover ${large ? "large" : ""}" src="${escapeHTML(src)}" alt="" loading="lazy">`
+  : `<div class="cover ${large ? "large" : ""}">♫</div>`;
+}
+
+function sourceName(track) {
+ if (track.source === "spotify" || track.spotifyUri) return "Spotify";
+ if (track.source === "jamendo") return "Jamendo";
+ if (track.source === "archive") return "Internet Archive";
+ if (track.blob) return "Локальный файл";
+ return "Онлайн";
+}
+
+function updateSourcesStatus() {
+ const box = document.getElementById("sourcesStatus");
+ if (!box) return;
+
+ const jamendo = !!window.MIXORA_SOURCES;
+ const spotify = !!window.MIXORA_SPOTIFY;
+
+ box.textContent =
+  "Jamendo / Archive: " + (jamendo ? "модуль загружен" : "модуль не загружен") +
+  " · Spotify: " + (spotify ? "модуль загружен" : "модуль не загружен");
+}
+
+function checkSources() {
+ updateSourcesStatus();
+}
+
+/* TRACK LIST */
+
+function trackRow(t) {
+ const playable = !!(
+  t.blob ||
+  t.streamUrl ||
+  t.spotifyUri ||
+  t.source === "archive"
+ );
+
  return `
  <div class="track">
   ${coverHTML(t)}
   <div class="track-info" onclick="playById('${escapeHTML(t.id)}')">
    <strong>${escapeHTML(t.name)}</strong>
-   <small>${escapeHTML(t.artist||"Неизвестный исполнитель")}</small>
-   <span class="badge">${t.blob?"Офлайн":t.spotifyUri?"Spotify — онлайн":"Только онлайн"}</span>
+   <small>${escapeHTML(t.artist || "Неизвестный исполнитель")}</small>
+   <span class="badge">${t.blob ? "Офлайн" : escapeHTML(sourceName(t)) + " — онлайн"}</span>
   </div>
   <div class="track-actions">
-   <button class="icon-btn" onclick="toggleFavorite('${escapeHTML(t.id)}')">${t.favorite?"♥":"♡"}</button>
-   <button class="icon-btn" onclick="playById('${escapeHTML(t.id)}')">${playable?"▶":"↗"}</button>
+   <button class="icon-btn" onclick="toggleFavorite('${escapeHTML(t.id)}')">${t.favorite ? "♥" : "♡"}</button>
+   <button class="icon-btn" onclick="playById('${escapeHTML(t.id)}')">${playable ? "▶" : "↗"}</button>
    <button class="icon-btn" onclick="trackMenu('${escapeHTML(t.id)}')">⋮</button>
   </div>
  </div>`;
 }
 
-function renderAll(){
+function renderAll() {
  renderLibrary();
  renderPlaylists();
  renderHome();
+ updateSourcesStatus();
 }
 
-function renderLibrary(){
- const filter=(document.getElementById("libraryFilter")?.value||"").toLowerCase();
- let list=tracks.filter(t=>
-  (t.name+" "+(t.artist||"")).toLowerCase().includes(filter)
+function renderLibrary() {
+ const filter = (
+  document.getElementById("libraryFilter")?.value || ""
+ ).toLowerCase();
+
+ let list = tracks.filter(t =>
+  (t.name + " " + (t.artist || "")).toLowerCase().includes(filter)
  );
 
- if(sortMode===0)list.sort((a,b)=>(b.added||0)-(a.added||0));
- if(sortMode===1)list.sort((a,b)=>(a.name||"").localeCompare(b.name||""));
- if(sortMode===2)list.sort((a,b)=>Number(!!b.favorite)-Number(!!a.favorite));
+ if (sortMode === 0) {
+  list.sort((a, b) => (b.added || 0) - (a.added || 0));
+ }
 
- document.getElementById("libraryList").innerHTML=list.length
+ if (sortMode === 1) {
+  list.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+ }
+
+ if (sortMode === 2) {
+  list.sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite));
+ }
+
+ document.getElementById("libraryList").innerHTML = list.length
   ? list.map(trackRow).join("")
   : `<div class="empty">Библиотека пока пуста.<br>Добавь свою музыку или импортируй Spotify.</div>`;
 }
 
-function renderHome(){
- const recent=[...tracks].sort((a,b)=>(b.added||0)-(a.added||0)).slice(0,5);
- document.getElementById("recent").innerHTML=recent.length
+function renderHome() {
+ const recent = [...tracks]
+  .sort((a, b) => (b.added || 0) - (a.added || 0))
+  .slice(0, 5);
+
+ document.getElementById("recent").innerHTML = recent.length
   ? recent.map(trackRow).join("")
   : `<div class="empty">Здесь появятся твои песни.</div>`;
 
- const cards=playlists.slice(0,6);
- document.getElementById("homePlaylists").innerHTML=cards.map(p=>`
+ const cards = playlists.slice(0, 6);
+
+ document.getElementById("homePlaylists").innerHTML = cards.map(p => `
   <div class="playlist-card" onclick="openPlaylist('${escapeHTML(p.id)}')">
-   ${p.artwork?`<img src="${escapeHTML(p.artwork)}" alt="">`:`<div class="cover large">♫</div>`}
+   ${p.artwork
+    ? `<img src="${escapeHTML(p.artwork)}" alt="">`
+    : `<div class="cover large">♫</div>`}
    <h3>${escapeHTML(p.name)}</h3>
-   <div class="small">${(p.ids||[]).length} треков</div>
-  </div>`).join("");
+   <div class="small">${(p.ids || []).length} треков</div>
+  </div>
+ `).join("");
 }
 
-function renderPlaylists(){
- document.getElementById("playlistGrid").innerHTML=playlists.length
- ? playlists.map(p=>`
-  <div class="playlist-card">
-   ${p.artwork?`<img src="${escapeHTML(p.artwork)}" alt="">`:`<div class="cover large">♫</div>`}
-   <h3>${escapeHTML(p.name)}</h3>
-   <div class="small">${(p.ids||[]).length} треков</div>
-   <button class="btn secondary" onclick="openPlaylist('${escapeHTML(p.id)}')">Открыть</button>
-   <button class="icon-btn" onclick="renamePlaylist('${escapeHTML(p.id)}')">✎</button>
-   <button class="icon-btn" onclick="deletePlaylist('${escapeHTML(p.id)}')">🗑</button>
-  </div>`).join("")
- : `<div class="empty">Плейлистов пока нет.</div>`;
+/* PLAYLISTS */
+
+function renderPlaylists() {
+ document.getElementById("playlistGrid").innerHTML = playlists.length
+  ? playlists.map(p => `
+   <div class="playlist-card">
+    ${p.artwork
+     ? `<img src="${escapeHTML(p.artwork)}" alt="">`
+     : `<div class="cover large">♫</div>`}
+    <h3>${escapeHTML(p.name)}</h3>
+    <div class="small">${(p.ids || []).length} треков</div>
+    <button class="btn secondary" onclick="openPlaylist('${escapeHTML(p.id)}')">Открыть</button>
+    <button class="icon-btn" onclick="renamePlaylist('${escapeHTML(p.id)}')">✎</button>
+    <button class="icon-btn" onclick="deletePlaylist('${escapeHTML(p.id)}')">🗑</button>
+   </div>
+  `).join("")
+  : `<div class="empty">Плейлистов пока нет.</div>`;
 }
 
-function openPlaylist(id){
- const p=playlists.find(x=>x.id===id);
- if(!p)return;
- currentPlaylist=id;
- const items=(p.ids||[]).map(id=>tracks.find(t=>t.id===id)).filter(Boolean);
- document.getElementById("playlistDetails").innerHTML=`
+function openPlaylist(id) {
+ const p = playlists.find(x => x.id === id);
+ if (!p) return;
+
+ currentPlaylist = id;
+
+ const items = (p.ids || [])
+  .map(trackId => tracks.find(t => t.id === trackId))
+  .filter(Boolean);
+
+ document.getElementById("playlistDetails").innerHTML = `
   <div class="panel">
    <button class="btn secondary" onclick="closePlaylist()">← Назад</button>
    <h2>${escapeHTML(p.name)}</h2>
    <div class="small">${items.length} треков</div>
    <button class="btn green" onclick="playPlaylist('${escapeHTML(id)}')">▶ Играть всё</button>
    <hr>
-   ${items.length?items.map(t=>`
-    <div class="track">
-     ${coverHTML(t)}
-     <div class="track-info" onclick="playById('${escapeHTML(t.id)}')">
-      <strong>${escapeHTML(t.name)}</strong>
-      <small>${escapeHTML(t.artist||"")}</small>
-     </div>
-     <button class="icon-btn" onclick="removeFromPlaylist('${escapeHTML(id)}','${escapeHTML(t.id)}')">✕</button>
-    </div>`).join(""):`<div class="empty">В плейлисте пока нет песен.</div>`}
+   ${items.length
+    ? items.map(t => `
+      <div class="track">
+       ${coverHTML(t)}
+       <div class="track-info" onclick="playById('${escapeHTML(t.id)}')">
+        <strong>${escapeHTML(t.name)}</strong>
+        <small>${escapeHTML(t.artist || "")}</small>
+       </div>
+       <button class="icon-btn" onclick="removeFromPlaylist('${escapeHTML(id)}','${escapeHTML(t.id)}')">✕</button>
+      </div>
+     `).join("")
+    : `<div class="empty">В плейлисте пока нет песен.</div>`}
   </div>`;
- document.getElementById("playlistDetails").scrollIntoView({behavior:"smooth"});
-}
 
-function closePlaylist(){
- currentPlaylist=null;
- document.getElementById("playlistDetails").innerHTML="";
-}
-
-async function createPlaylist(){
- const name=prompt("Название нового плейлиста:");
- if(!name||!name.trim())return;
- await saveRecord("playlists",{
-  id:"local_"+Date.now(),
-  name:name.trim(),
-  ids:[],
-  added:Date.now()
+ document.getElementById("playlistDetails").scrollIntoView({
+  behavior: "smooth"
  });
+}
+
+function closePlaylist() {
+ currentPlaylist = null;
+ document.getElementById("playlistDetails").innerHTML = "";
+}
+
+async function createPlaylist() {
+ const name = prompt("Название нового плейлиста:");
+ if (!name || !name.trim()) return;
+
+ await saveRecord("playlists", {
+  id: "local_" + Date.now(),
+  name: name.trim(),
+  ids: [],
+  added: Date.now()
+ });
+
  await load();
 }
 
-async function renamePlaylist(id){
- const p=playlists.find(x=>x.id===id);
- if(!p)return;
- const name=prompt("Новое название:",p.name);
- if(!name||!name.trim())return;
- p.name=name.trim();
- await saveRecord("playlists",p);
+async function renamePlaylist(id) {
+ const p = playlists.find(x => x.id === id);
+ if (!p) return;
+
+ const name = prompt("Новое название:", p.name);
+ if (!name || !name.trim()) return;
+
+ p.name = name.trim();
+
+ await saveRecord("playlists", p);
  await load();
- if(currentPlaylist===id)openPlaylist(id);
+
+ if (currentPlaylist === id) openPlaylist(id);
 }
 
-async function deletePlaylist(id){
- const p=playlists.find(x=>x.id===id);
- if(!p||!confirm("Удалить плейлист «"+p.name+"»? Песни останутся в библиотеке."))return;
- await deleteRecord("playlists",id);
+async function deletePlaylist(id) {
+ const p = playlists.find(x => x.id === id);
+ if (!p) return;
+
+ if (!confirm(
+  "Удалить плейлист «" + p.name +
+  "»? Песни останутся в библиотеке."
+ )) return;
+
+ await deleteRecord("playlists", id);
+
  closePlaylist();
  await load();
 }
 
-async function removeFromPlaylist(pid,tid){
- const p=playlists.find(x=>x.id===pid);
- if(!p)return;
- p.ids=(p.ids||[]).filter(id=>id!==tid);
- await saveRecord("playlists",p);
+async function removeFromPlaylist(pid, tid) {
+ const p = playlists.find(x => x.id === pid);
+ if (!p) return;
+
+ p.ids = (p.ids || []).filter(id => id !== tid);
+
+ await saveRecord("playlists", p);
  await load();
  openPlaylist(pid);
 }
 
-async function addToPlaylist(tid){
- if(!playlists.length){
+async function addToPlaylist(tid) {
+ if (!playlists.length) {
   alert("Сначала создай плейлист.");
   return;
  }
- const choices=playlists.map((p,i)=>(i+1)+". "+p.name).join("\n");
- const answer=prompt("В какой плейлист добавить?\n"+choices);
- const index=Number(answer)-1;
- if(!Number.isInteger(index)||!playlists[index])return;
- const p=playlists[index];
- p.ids=p.ids||[];
- if(!p.ids.includes(tid))p.ids.push(tid);
- await saveRecord("playlists",p);
+
+ const choices = playlists
+  .map((p, i) => (i + 1) + ". " + p.name)
+  .join("\n");
+
+ const answer = prompt("В какой плейлист добавить?\n" + choices);
+ const index = Number(answer) - 1;
+
+ if (!Number.isInteger(index) || !playlists[index]) return;
+
+ const p = playlists[index];
+ p.ids = p.ids || [];
+
+ if (!p.ids.includes(tid)) p.ids.push(tid);
+
+ await saveRecord("playlists", p);
  await load();
+
  alert("Песня добавлена.");
 }
 
-async function toggleFavorite(id){
- const t=tracks.find(x=>x.id===id);
- if(!t)return;
- t.favorite=!t.favorite;
- await saveRecord("tracks",t);
+/* FAVORITES AND TRACK MENU */
+
+async function toggleFavorite(id) {
+ const t = tracks.find(x => x.id === id);
+ if (!t) return;
+
+ t.favorite = !t.favorite;
+
+ await saveRecord("tracks", t);
  await load();
 }
 
-async function toggleFavoriteCurrent(){
- if(currentTrack)await toggleFavorite(currentTrack.id);
+async function toggleFavoriteCurrent() {
+ if (!currentTrack) return;
+
+ const inLibrary = tracks.find(t => t.id === currentTrack.id);
+
+ if (!inLibrary) {
+  alert("Сначала добавь эту композицию в библиотеку.");
+  return;
+ }
+
+ await toggleFavorite(currentTrack.id);
 }
 
-async function trackMenu(id){
- const choice=prompt("1 — Добавить в плейлист\n2 — Удалить из библиотеки");
- if(choice==="1")return addToPlaylist(id);
- if(choice==="2"){
-  if(!confirm("Удалить эту песню из библиотеки?"))return;
-  await deleteRecord("tracks",id);
+async function trackMenu(id) {
+ const choice = prompt(
+  "1 — Добавить в плейлист\n2 — Удалить из библиотеки"
+ );
+
+ if (choice === "1") return addToPlaylist(id);
+
+ if (choice === "2") {
+  if (!confirm("Удалить эту песню из библиотеки?")) return;
+
+  await deleteRecord("tracks", id);
   await load();
  }
 }
 
-function sortTracks(){
- sortMode=(sortMode+1)%3;
- const names=["Сначала новые","По названию","Избранное сначала"];
- alert("Сортировка: "+names[sortMode]);
+function sortTracks() {
+ sortMode = (sortMode + 1) % 3;
+
+ const names = [
+  "Сначала новые",
+  "По названию",
+  "Избранное сначала"
+ ];
+
+ alert("Сортировка: " + names[sortMode]);
  renderLibrary();
 }
 
-async function playById(id){
- const index=tracks.findIndex(t=>t.id===id);
- if(index<0)return;
- queue=[...tracks];
- currentIndex=index;
- await playTrack(tracks[index]);
+/* PLAYBACK */
+
+async function playById(id) {
+ const index = tracks.findIndex(t => t.id === id);
+ if (index < 0) return;
+
+ queue = [...tracks];
+ currentIndex = queue.findIndex(t => t.id === id);
+
+ await playTrack(queue[currentIndex]);
 }
 
-async function playPlaylist(id){
- const p=playlists.find(x=>x.id===id);
- if(!p)return;
- queue=(p.ids||[]).map(id=>tracks.find(t=>t.id===id)).filter(Boolean);
- currentIndex=0;
- if(queue.length)await playTrack(queue[0]);
-}
+async function playPlaylist(id) {
+ const p = playlists.find(x => x.id === id);
+ if (!p) return;
 
-async function playTrack(t){
- currentTrack=t;
- document.getElementById("mini").style.display="flex";
- document.getElementById("miniTitle").textContent=t.name;
- document.getElementById("miniArtist").textContent=t.artist||"";
- document.getElementById("miniCover").src=t.artwork||"";
- document.getElementById("playerTitle").textContent=t.name;
- document.getElementById("playerArtist").textContent=t.artist||"";
- document.getElementById("playerCover").src=t.artwork||"";
- document.getElementById("playerSource").textContent=t.blob?"Локальный файл":"Spotify — онлайн";
+ queue = (p.ids || [])
+  .map(trackId => tracks.find(t => t.id === trackId))
+  .filter(Boolean);
 
- if(t.blob){
-  audio.src=URL.createObjectURL(t.blob);
-  try{await audio.play()}catch(e){console.error(e)}
- }else if(t.spotifyUri){
-  if(!window.MIXORA_SPOTIFY){
-   alert("Spotify-модуль не загружен.");
-   return;
-  }
-  try{
-   await window.MIXORA_SPOTIFY.playSpotify(t.spotifyUri);
-  }catch(e){
-   alert("Не удалось запустить Spotify: "+e.message);
-   console.error(e);
-  }
- }else if(t.streamUrl){
-  audio.src=t.streamUrl;
-  try{await audio.play()}catch(e){console.error(e)}
- }else{
-  alert("Для этой композиции нет доступного аудиопотока.");
+ currentIndex = 0;
+
+ if (queue.length) {
+  await playTrack(queue[0]);
  }
+}
+
+function updatePlayerInfo(t) {
+ document.getElementById("mini").style.display = "flex";
+
+ document.getElementById("miniTitle").textContent = t.name;
+ document.getElementById("miniArtist").textContent = t.artist || "";
+ document.getElementById("miniCover").src = t.artwork || "";
+
+ document.getElementById("playerTitle").textContent = t.name;
+ document.getElementById("playerArtist").textContent = t.artist || "";
+ document.getElementById("playerCover").src = t.artwork || "";
+
+ document.getElementById("playerSource").textContent =
+  t.blob ? "Локальный файл" : sourceName(t) + " — онлайн";
+}
+
+async function playTrack(track) {
+ if (!track) return;
+
+ try {
+  let t = { ...track };
+
+  audio.pause();
+
+  if (activeObjectUrl) {
+   URL.revokeObjectURL(activeObjectUrl);
+   activeObjectUrl = null;
+  }
+
+  audio.removeAttribute("src");
+  audio.load();
+
+  spotifyPlaying = false;
+
+  /* Resolve Internet Archive audio file when needed. */
+  if (t.source === "archive" && !t.streamUrl) {
+   if (!window.MIXORA_SOURCES) {
+    throw new Error("Модуль музыкальных источников не загружен.");
+   }
+
+   document.getElementById("playerSource").textContent =
+    "Получаем аудиофайл Internet Archive...";
+
+   t = await window.MIXORA_SOURCES.resolveTrack(t);
+
+   const savedIndex = tracks.findIndex(x => x.id === t.id);
+
+   if (savedIndex >= 0) {
+    tracks[savedIndex] = t;
+    await saveRecord("tracks", t);
+    renderAll();
+   }
+  }
+
+  currentTrack = t;
+
+  if (currentIndex >= 0 && queue[currentIndex]?.id === t.id) {
+   queue[currentIndex] = t;
+  }
+
+  updatePlayerInfo(t);
+
+  /* Local audio file. */
+  if (t.blob) {
+   activeObjectUrl = URL.createObjectURL(t.blob);
+   audio.src = activeObjectUrl;
+   await audio.play();
+  }
+
+  /* Spotify official playback SDK. */
+  else if (t.spotifyUri) {
+   if (!window.MIXORA_SPOTIFY) {
+    throw new Error("Spotify-модуль не загружен.");
+   }
+
+   const spotify = window.MIXORA_SPOTIFY;
+
+   if (
+    spotify.getDeviceId &&
+    !spotify.getDeviceId() &&
+    spotify.connectPlayer
+   ) {
+    await spotify.connectPlayer();
+   }
+
+   await spotify.playSpotify(t.spotifyUri);
+   spotifyPlaying = true;
+  }
+
+  /* Jamendo / Internet Archive direct audio stream. */
+  else if (t.streamUrl) {
+   audio.src = t.streamUrl;
+   await audio.play();
+  }
+
+  else {
+   throw new Error("Для этой композиции не найден доступный аудиопоток.");
+  }
+
+  updatePlayButtons();
+
+ } catch (error) {
+  console.error("MIXORA playback error:", error);
+
+  document.getElementById("playerSource").textContent =
+   "Не удалось запустить воспроизведение.";
+
+  alert("Не удалось воспроизвести композицию: " + error.message);
+
+  updatePlayButtons();
+ }
+}
+
+async function togglePlayback() {
+ if (!currentTrack) return;
+
+ if (currentTrack.spotifyUri) {
+  const spotify = window.MIXORA_SPOTIFY;
+
+  if (!spotify) return;
+
+  try {
+   const player = spotify.getPlayer ? spotify.getPlayer() : null;
+
+   if (player && player.getCurrentState) {
+    const state = await player.getCurrentState();
+
+    if (state && state.paused) {
+     await player.resume();
+     spotifyPlaying = true;
+    } else if (state) {
+     await player.pause();
+     spotifyPlaying = false;
+    } else {
+     await spotify.resume();
+     spotifyPlaying = !spotifyPlaying;
+    }
+   } else {
+    await spotify.resume();
+    spotifyPlaying = !spotifyPlaying;
+   }
+  } catch (error) {
+   console.error(error);
+   alert("Ошибка управления Spotify: " + error.message);
+  }
+
+ } else if (audio.paused) {
+  try {
+   await audio.play();
+  } catch (error) {
+   alert("Не удалось продолжить воспроизведение: " + error.message);
+  }
+ } else {
+  audio.pause();
+ }
+
  updatePlayButtons();
 }
 
-function togglePlayback(){
- if(currentTrack?.spotifyUri){
-  const state=window.MIXORA_SPOTIFY;
-  if(!state)return;
-  state.getDeviceId();
-  state.resume();
-  return;
+function updatePlayButtons() {
+ const playing = currentTrack?.spotifyUri
+  ? spotifyPlaying
+  : !audio.paused;
+
+ document.getElementById("bigPlay").textContent =
+  playing ? "Ⅱ" : "▶";
+
+ document.getElementById("miniPlay").textContent =
+  playing ? "Ⅱ" : "▶";
+}
+
+function nextTrack() {
+ if (!queue.length) return;
+
+ if (shuffle && queue.length > 1) {
+  let next;
+
+  do {
+   next = Math.floor(Math.random() * queue.length);
+  } while (next === currentIndex);
+
+  currentIndex = next;
+ } else {
+  currentIndex = (currentIndex + 1) % queue.length;
  }
- if(audio.paused)audio.play().catch(()=>{});
- else audio.pause();
- updatePlayButtons();
-}
 
-function updatePlayButtons(){
- const playing=currentTrack?.spotifyUri?false:!audio.paused;
- document.getElementById("bigPlay").textContent=playing?"Ⅱ":"▶";
- document.querySelector("#mini button").textContent=playing?"Ⅱ":"▶";
-}
-
-function nextTrack(){
- if(!queue.length)return;
- if(shuffle)currentIndex=Math.floor(Math.random()*queue.length);
- else currentIndex=(currentIndex+1)%queue.length;
  playTrack(queue[currentIndex]);
 }
 
-function previousTrack(){
- if(!queue.length)return;
- currentIndex=(currentIndex-1+queue.length)%queue.length;
+function previousTrack() {
+ if (!queue.length) return;
+
+ currentIndex =
+  (currentIndex - 1 + queue.length) % queue.length;
+
  playTrack(queue[currentIndex]);
 }
 
-function toggleShuffle(){
- shuffle=!shuffle;
- alert(shuffle?"Перемешивание включено":"Перемешивание выключено");
+function toggleShuffle() {
+ shuffle = !shuffle;
+ alert(shuffle ? "Перемешивание включено" : "Перемешивание выключено");
 }
 
-function toggleRepeat(){
- repeat=!repeat;
- alert(repeat?"Повтор включён":"Повтор выключен");
+function toggleRepeat() {
+ repeat = !repeat;
+ alert(repeat ? "Повтор включён" : "Повтор выключен");
 }
 
-function openPlayer(){
+function openPlayer() {
  document.getElementById("playerOverlay").classList.add("open");
 }
 
-function closePlayer(){
+function closePlayer() {
  document.getElementById("playerOverlay").classList.remove("open");
 }
 
-function seekTrack(value){
- if(currentTrack?.spotifyUri){
-  alert("Перемотка Spotify управляется самим Spotify-плеером.");
-  return;
- }
- if(audio.duration)audio.currentTime=audio.duration*Number(value)/1000;
-}
+function seekTrack(value) {
+ if (currentTrack?.spotifyUri) {
+  const player = window.MIXORA_SPOTIFY?.getPlayer?.();
 
-function formatTime(seconds){
- if(!Number.isFinite(seconds))return "0:00";
- return Math.floor(seconds/60)+":"+String(Math.floor(seconds%60)).padStart(2,"0");
-}
-
-audio.addEventListener("timeupdate",()=>{
- if(!audio.duration)return;
- document.getElementById("progress").value=audio.currentTime/audio.duration*1000;
- document.getElementById("currentTime").textContent=formatTime(audio.currentTime);
- document.getElementById("duration").textContent=formatTime(audio.duration);
-});
-
-audio.addEventListener("play",updatePlayButtons);
-audio.addEventListener("pause",updatePlayButtons);
-audio.addEventListener("ended",()=>{
- if(repeat){audio.currentTime=0;audio.play()}
- else nextTrack();
-});
-
-document.getElementById("audioFiles").addEventListener("change",async event=>{
- const files=[...event.target.files];
- let count=0;
- for(const file of files){
-  if(!file.type.startsWith("audio/"))continue;
-  await saveRecord("tracks",{
-   id:"local_"+Date.now()+"_"+Math.random().toString(36).slice(2),
-   name:file.name.replace(/\.[^.]+$/,""),
-   artist:"Локальный файл",
-   blob:file,
-   artwork:"",
-   favorite:false,
-   added:Date.now()
-  });
-  count++;
- }
- await load();
- alert("Добавлено файлов: "+count);
- event.target.value="";
-});
-
-function searchLocal(){
- const q=document.getElementById("searchInput").value.toLowerCase();
- const found=tracks.filter(t=>(t.name+" "+(t.artist||"")).toLowerCase().includes(q));
- document.getElementById("searchResults").innerHTML=found.length
-  ?found.map(trackRow).join("")
-  :`<div class="empty">Ничего не найдено.</div>`;
-}
-
-async function searchMusic(){
- const q=document.getElementById("searchInput").value.trim();
- if(!q)return;
- if(!window.MIXORA_SPOTIFY){
-  alert("Spotify-модуль не загружен.");
-  return;
- }
- const box=document.getElementById("searchResults");
- box.innerHTML=`<div class="empty">Ищем музыку...</div>`;
- try{
-  const results=await window.MIXORA_SPOTIFY.search(q);
-  box.innerHTML=results.length?results.map(t=>`
-   <div class="track">
-    ${coverHTML(t)}
-    <div class="track-info">
-     <strong>${escapeHTML(t.name)}</strong>
-     <small>${escapeHTML(t.artist)}</small>
-     <span class="badge">Spotify — онлайн</span>
-    </div>
-    <button class="icon-btn" onclick="saveSpotifyTrack('${escapeHTML(t.spotifyId)}')">＋</button>
-    <button class="icon-btn" onclick="playSpotifySearch('${escapeHTML(t.spotifyUri)}')">▶</button>
-   </div>`).join(""):`<div class="empty">Ничего не найдено.</div>`;
- }catch(e){
-  box.innerHTML=`<div class="empty">${escapeHTML(e.message)}</div>`;
- }
-}
-
-async function saveSpotifyTrack(id){
- const t=tracks.find(x=>x.spotifyId===id);
- if(t){alert("Уже есть в библиотеке.");return}
- const results=await window.MIXORA_SPOTIFY.search(id);
- const item=results.find(x=>x.spotifyId===id);
- if(!item)return;
- await saveRecord("tracks",item);
- await load();
- alert("Песня добавлена в библиотеку.");
-}
-
-async function playSpotifySearch(uri){
- try{
-  await window.MIXORA_SPOTIFY.playSpotify(uri);
- }catch(e){alert(e.message)}
-}
-
-async function spotifyConnect(){
- if(!window.MIXORA_SPOTIFY){
-  alert("Spotify-модуль не загружен.");
-  return;
- }
- window.MIXORA_SPOTIFY.authorize();
-}
-
-async function importLiked(){
- const status=document.getElementById("spotifyStatus");
- try{
-  status.textContent="Импортируем любимые треки...";
-  const count=await window.MIXORA_SPOTIFY.importLiked();
-  await load();
-  status.textContent="Импорт завершён. Получено треков: "+count;
- }catch(e){
-  status.textContent="Ошибка: "+e.message;
- }
-}
-
-async function importSpotifyPlaylists(){
- const status=document.getElementById("spotifyStatus");
- try{
-  status.textContent="Импортируем плейлисты и их песни...";
-  const result=await window.MIXORA_SPOTIFY.importPlaylists();
-  await load();
-  status.textContent="Плейлистов: "+result.playlists+
-   ". Песен обработано: "+result.tracks;
- }catch(e){
-  status.textContent="Ошибка импорта: "+e.message;
- }
-}
-
-async function renderStorage(){
- document.getElementById("storageInfo").textContent=
-  "Песен: "+tracks.length+" · Плейлистов: "+playlists.length;
-}
-
-async function init(){
- try{
-  db=await openDB();
-  await load();
-  if("serviceWorker" in navigator){
-   navigator.serviceWorker.register("./sw.js").catch(console.error);
+  if (player && player.getCurrentState) {
+   player.getCurrentState().then(state => {
+    if (state && state.duration) {
+     player.seek(state.duration * Number(value) / 1000);
+    }
+   }).catch(console.error);
   }
- }catch(e){
-  console.error(e);
-  alert("Не удалось открыть базу MIXORA: "+e.message);
+
+  return;
+ }
+
+ if (audio.duration) {
+  audio.currentTime = audio.duration * Number(value) / 1000;
  }
 }
+
+function formatTime(seconds) {
+ if (!Number.isFinite(seconds)) return "0:00";
+
+ return Math.floor(seconds / 60) + ":" +
+  String(Math.floor(seconds % 60)).padStart(2, "0");
+}
+
+audio.addEventListener("timeupdate", () => {
+ if (!audio.duration) return;
+
+ document.getElementById("progress").value =
+  audio.currentTime / audio.duration * 1000;
+
+ document.getElementById("currentTime").textContent =
+  formatTime(audio.currentTime);
+
+ document.getElementById("duration").textContent =
+  formatTime(audio.duration);
+});
+
+audio.addEventListener("loadedmetadata", () => {
+ document.getElementById("duration").textContent =
+  formatTime(audio.duration);
+});
+
+audio.addEventListener("play", updatePlayButtons);
+audio.addEventListener("pause", updatePlayButtons);
+
+audio.addEventListener("ended", () => {
+ if (repeat) {
+  audio.currentTime = 0;
+  audio.play().catch(console.error);
+ } else {
+  nextTrack();
+ }
+});
+
+/* LOCAL FILE IMPORT */
+
+document.getElementById("audioFiles").addEventListener(
+ "change",
+ async event => {
+  const files = [...event.target.files];
+  let count = 0;
+
+  for (const file of files) {
+   if (!file.type.startsWith("audio/")) continue;
+
+   await saveRecord("tracks", {
+    id: "local_" + Date.now() + "_" +
+     Math.random().toString(36).slice(2),
+    name: file.name.replace(/\.[^.]+$/, ""),
+    artist: "Локальный файл",
+    blob: file,
+    artwork: "",
+    favorite: false,
+    added: Date.now(),
+    source: "local"
+   });
+
+   count++;
+  }
+
+  await load();
+
+  alert("Добавлено файлов: " + count);
+  event.target.value = "";
+ }
+);
+
+/* MULTI-SOURCE SEARCH */
+
+function normalizeSpotifyResults(items) {
+ if (!Array.isArray(items)) return [];
+
+ return items.map(item => {
+  const spotifyId = item.spotifyId ||
+   item.sourceId ||
+   (item.id || "").replace(/^spotify_/, "");
+
+  return {
+   ...item,
+   id: item.id || ("spotify_" + spotifyId),
+   spotifyId,
+   source: "spotify",
+   spotifyUri: item.spotifyUri ||
+    (spotifyId ? "spotify:track:" + spotifyId : null),
+   sourceUrl: item.sourceUrl ||
+    (spotifyId ? "https://open.spotify.com/track/" + spotifyId : ""),
+   onlineOnly: true
+  };
+ }).filter(item => item.spotifyUri);
+}
+
+function renderSearchResults() {
+ const box = document.getElementById("searchResults");
+
+ if (!MIXORA_SEARCH_RESULTS.length) {
+  box.innerHTML = `<div class="empty">Ничего не найдено.</div>`;
+  return;
+ }
+
+ box.innerHTML = MIXORA_SEARCH_RESULTS.map((t, index) => {
+  const alreadySaved = tracks.some(x => x.id === t.id);
+
+  return `
+   <div class="search-result">
+    <div class="track">
+     ${coverHTML(t)}
+
+     <div class="track-info">
+      <strong>${escapeHTML(t.name)}</strong>
+      <small>${escapeHTML(t.artist || "Неизвестный исполнитель")}</small>
+      <span class="source-label">${escapeHTML(sourceName(t))}</span>
+
+      ${t.downloadAllowed
+       ? '<span class="badge">Загрузка разрешена</span>'
+       : ""}
+     </div>
+
+     <div class="search-actions">
+      <button class="icon-btn"
+       title="${alreadySaved ? "Уже в библиотеке" : "Добавить в библиотеку"}"
+       onclick="saveSearchTrack(${index})">
+       ${alreadySaved ? "✓" : "＋"}
+      </button>
+
+      <button class="icon-btn"
+       title="Воспроизвести"
+       onclick="playSearchTrack(${index})">▶</button>
+
+      ${t.downloadAllowed && t.downloadUrl
+       ? `<button class="icon-btn" title="Загрузить"
+           onclick="downloadSearchTrack(${index})">↓</button>`
+       : ""}
+
+      ${t.sourceUrl
+       ? `<button class="icon-btn" title="Открыть источник"
+           onclick="openSearchSource(${index})">↗</button>`
+       : ""}
+     </div>
+    </div>
+   </div>
+  `;
+ }).join("");
+}
+
+async function searchMusic() {
+ const q = document.getElementById("searchInput").value.trim();
+ const box = document.getElementById("searchResults");
+ const status = document.getElementById("status");
+
+ if (!q) {
+  box.innerHTML =
+   `<div class="empty">Введи название песни или исполнителя.</div>`;
+  status.textContent = "";
+  return;
+ }
+
+ box.innerHTML =
+  `<div class="empty">Ищем музыку на разных площадках...</div>`;
+
+ status.textContent = "";
+
+ const jobs = await Promise.allSettled([
+  window.MIXORA_SPOTIFY
+   ? window.MIXORA_SPOTIFY.search(q)
+   : Promise.resolve([]),
+
+  window.MIXORA_SOURCES
+   ? window.MIXORA_SOURCES.search(q, { limit: 15 })
+   : Promise.resolve({ results: [], errors: [] })
+ ]);
+
+ let spotifyResults = [];
+ let otherResults = [];
+ const errors = [];
+
+ if (jobs[0].status === "fulfilled") {
+  spotifyResults = normalizeSpotifyResults(jobs[0].value);
+ } else {
+  errors.push("Spotify: " +
+   (jobs[0].reason?.message || "ошибка поиска"));
+ }
+
+ if (jobs[1].status === "fulfilled") {
+  const data = jobs[1].value || {};
+
+  otherResults = data.results || [];
+
+  (data.errors || []).forEach(error => {
+   errors.push(error.source + ": " + error.message);
+  });
+ } else {
+  errors.push("Другие источники: " +
+   (jobs[1].reason?.message || "ошибка поиска"));
+ }
+
+ MIXORA_SEARCH_RESULTS = [
+  ...spotifyResults,
+  ...otherResults
+ ];
+
+ renderSearchResults();
+
+ status.textContent = errors.length
+  ? "Найдено: " + MIXORA_SEARCH_RESULTS.length +
+    ". Не все источники ответили: " + errors.join(" · ")
+  : "Найдено композиций: " + MIXORA_SEARCH_RESULTS.length;
+}
+
+async function searchFromSource(source) {
+ showPage("search");
+
+ const input = document.getElementById("searchInput");
+ const q = prompt(
+  source === "jamendo"
+   ? "Что ищем в Jamendo?"
+   : "Что ищем в Internet Archive?"
+ );
+
+ if (!q || !q.trim()) return;
+
+ input.value = q.trim();
+
+ const box = document.getElementById("searchResults");
+ const status = document.getElementById("status");
+
+ box.innerHTML = `<div class="empty">Ищем...</div>`;
+ status.textContent = "";
+
+ try {
+  if (!window.MIXORA_SOURCES) {
+   throw new Error("Модуль музыкальных источников не загружен.");
+  }
+
+  const results = source === "jamendo"
+   ? await window.MIXORA_SOURCES.searchJamendo(q.trim(), 20)
+   : await window.MIXORA_SOURCES.searchArchive(q.trim(), 20);
+
+  MIXORA_SEARCH_RESULTS = results || [];
+
+  renderSearchResults();
+
+  status.textContent =
+   "Источник: " + sourceName({ source }) +
+   ". Найдено: " + MIXORA_SEARCH_RESULTS.length;
+ } catch (error) {
+  box.innerHTML =
+   `<div class="empty">${escapeHTML(error.message)}</div>`;
+  status.textContent = "Ошибка поиска.";
+ }
+}
+
+async function saveSearchTrack(index) {
+ const t = MIXORA_SEARCH_RESULTS[index];
+ if (!t) return;
+
+ if (tracks.some(x => x.id === t.id)) {
+  alert("Эта композиция уже есть в библиотеке.");
+  return;
+ }
+
+ try {
+  await saveRecord("tracks", {
+   ...t,
+   added: Date.now()
+  });
+
+  await load();
+  renderSearchResults();
+
+  alert("Добавлено в библиотеку.");
+ } catch (error) {
+  alert("Не удалось сохранить: " + error.message);
+ }
+}
+
+async function playSearchTrack(index) {
+ const t = MIXORA_SEARCH_RESULTS[index];
+ if (!t) return;
+
+ queue = [...MIXORA_SEARCH_RESULTS];
+ currentIndex = index;
+
+ await playTrack(t);
+}
+
+function downloadSearchTrack(index) {
+ const t = MIXORA_SEARCH_RESULTS[index];
+ if (!t) return;
+
+ if (
+  t.source !== "jamendo" ||
+  t.downloadAllowed !== true ||
+  !t.downloadUrl
+ ) {
+  alert("Для этой композиции загрузка не разрешена.");
+  return;
+ }
+
+ const link = document.createElement("a");
+ link.href = t.downloadUrl;
+ link.target = "_blank";
+ link.rel = "noopener noreferrer";
+
+ document.body.appendChild(link);
+ link.click();
+ link.remove();
+}
+
+function openSearchSource(index) {
+ const t = MIXORA_SEARCH_RESULTS[index];
+ if (!t || !t.sourceUrl) return;
+
+ window.open(t.sourceUrl, "_blank", "noopener,noreferrer");
+}
+
+function searchLocal() {
+ const q = document.getElementById("searchInput")
+  .value.toLowerCase();
+
+ const found = tracks.filter(t =>
+  (t.name + " " + (t.artist || ""))
+   .toLowerCase()
+   .includes(q)
+ );
+
+ MIXORA_SEARCH_RESULTS = [];
+
+ document.getElementById("searchResults").innerHTML = found.length
+  ? found.map(trackRow).join("")
+  : `<div class="empty">Ничего не найдено.</div>`;
+
+ document.getElementById("status").textContent =
+  "В локальной библиотеке найдено: " + found.length;
+}
+
+/* SPOTIFY */
+
+async function spotifyConnect() {
+ if (!window.MIXORA_SPOTIFY) {
+  alert("Spotify-модуль не загружен.");
+  return;
+ }
+
+ try {
+  await window.MIXORA_SPOTIFY.authorize();
+ } catch (error) {
+  alert("Ошибка подключения Spotify: " + error.message);
+ }
+}
+
+async function connectSpotifyPlayer() {
+ const status = document.getElementById("spotifyStatus");
+
+ if (!window.MIXORA_SPOTIFY) {
+  status.textContent = "Spotify-модуль не загружен.";
+  return;
+ }
+
+ try {
+  status.textContent = "Подключаем Spotify-плеер...";
+
+  await window.MIXORA_SPOTIFY.connectPlayer();
+
+  status.textContent = "Spotify-плеер подключён.";
+ } catch (error) {
+  status.textContent = "Ошибка плеера: " + error.message;
+ }
+}
+
+async function importLiked() {
+ const status = document.getElementById("spotifyStatus");
+
+ try {
+  if (!window.MIXORA_SPOTIFY) {
+   throw new Error("Spotify-модуль не загружен.");
+  }
+
+  status.textContent = "Импортируем любимые треки...";
+
+  const count = await window.MIXORA_SPOTIFY.importLiked();
+
+  await load();
+
+  status.textContent =
+   "Импорт завершён. Получено треков: " + count;
+ } catch (error) {
+  status.textContent = "Ошибка: " + error.message;
+ }
+}
+
+async function importSpotifyPlaylists() {
+ const status = document.getElementById("spotifyStatus");
+
+ try {
+  if (!window.MIXORA_SPOTIFY) {
+   throw new Error("Spotify-модуль не загружен.");
+  }
+
+  status.textContent =
+   "Импортируем плейлисты и их песни...";
+
+  const result =
+   await window.MIXORA_SPOTIFY.importPlaylists();
+
+  await load();
+
+  status.textContent =
+   "Плейлистов: " + result.playlists +
+   ". Песен обработано: " + result.tracks;
+ } catch (error) {
+  status.textContent = "Ошибка импорта: " + error.message;
+ }
+}
+
+/* STORAGE */
+
+function renderStorage() {
+ document.getElementById("storageInfo").textContent =
+  "Песен: " + tracks.length +
+  " · Плейлистов: " + playlists.length;
+}
+
+/* INITIALIZATION */
+
+async function init() {
+ try {
+  db = await openDB();
+
+  await load();
+
+  if ("serviceWorker" in navigator) {
+   navigator.serviceWorker
+    .register("./sw.js")
+    .catch(console.error);
+  }
+
+  checkSources();
+
+ } catch (error) {
+  console.error(error);
+
+  alert(
+   "Не удалось открыть базу MIXORA: " + error.message
+  );
+ }
+}
+
+window.addEventListener("error", function(event) {
+ const status = document.getElementById("spotifyStatus");
+
+ if (status) {
+  status.textContent =
+   "Ошибка JavaScript: " + event.message +
+   " | строка: " + event.lineno;
+ }
+});
 
 init();
 </script>
 
-<script>
-window.addEventListener("error", function(e) {
-  const s = document.getElementById("spotifyStatus");
-  if (s) s.textContent = "Ошибка JS: " + e.message + " | строка: " + e.lineno;
-});
-</script>
 <script src="./music-sources.js"></script>
 <script src="./spotify.js"
-  onload="document.getElementById('spotifyStatus').textContent = window.MIXORA_SPOTIFY ? 'Модуль загружен успешно' : 'Файл загружен, но модуль не создан';"
-  onerror="document.getElementById('spotifyStatus').textContent = 'Не удалось загрузить spotify.js';">
+ onload="updateSourcesStatus();"
+ onerror="document.getElementById('spotifyStatus').textContent='Не удалось загрузить spotify.js';">
 </script>
+
 </body>
 </html>
